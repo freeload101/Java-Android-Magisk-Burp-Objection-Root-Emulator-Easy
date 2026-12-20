@@ -7,7 +7,7 @@ param(
 
 # function for messages
 #$ErrorActionPreference="Continue"
-$Global:VerNum = 'JAMBOREE 5.9.4'
+$Global:VerNum = 'JAMBOREE 5.9.5'
 
 $host.ui.RawUI.WindowTitle = $Global:VerNum 
 
@@ -2479,7 +2479,7 @@ $json = @'
       "models": [
         {
           "id": "smollm2-135m-instruct",
-          "name": "SmolLM2 135M Instruct (LM Studio)"
+          "name": "SmolLM2 135M Instruct (LM Studio)"      
         }
       ]
     }
@@ -2492,6 +2492,35 @@ $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 [System.IO.File]::WriteAllText($targetFile, $json, $utf8NoBom)
 
 }
+
+
+
+
+############# CheckHERMESAGENT
+Function CheckHERMESAGENT {
+    try {
+        if (-not (Test-Path -Path "$VARCD\AppData\Local\hermes")) {
+			Write-Message -Message "Installing  Hermes" -Type "INFO"
+			iex (irm https://hermes-agent.nousresearch.com/install.ps1)
+
+			# hermes_cli.main update
+			# hermes_cli.main gateway uninstall
+			# hermes_cli.main doctor --fix
+        }
+        else {
+            Write-Message -Message "$VARCD\hermes already exists" -Type "WARNING"
+        }
+
+    }
+    catch {
+        throw $_.Exception.Message
+    }
+	Write-Message -Message "Starting Hermes" -Type "INFO"
+	Remove-Item Env:PYTHONHOME, Env:PYTHONPATH, Env:PYTHONSTARTUP, Env:VIRTUAL_ENV, Env:UV_PYTHON -ErrorAction SilentlyContinue 
+	Start-Process -FilePath "python.exe" -WorkingDirectory "$VARCD\AppData\Local\hermes\hermes-agent\"  -ArgumentList " -m hermes_cli.main"
+}
+
+
 
 ######################################################################################################################### FUNCTIONS END
 CheckVer
@@ -2574,8 +2603,9 @@ $ButtonsCol2 = @(
     @{Text="Neo4j"; Action={Neo4jRun}},
     @{Text="Bloodhound"; Action={BloodhoundRun}},
     @{Text="LM Studio"; Action={CheckLMStudio}},
+	@{Text="Hermes Agent"; Action={CheckHERMESAGENT}},
 	@{Text="PI Agent"; Action={CheckPIAGENT}},
-    @{Text="PyCharm"; Action={CheckPyCharm}},
+	@{Text="PyCharm"; Action={CheckPyCharm}},
     @{Text="DL Old Python"; Action={Get-PythonNuGet -DownloadPath "$VARCD\python"}},
     @{Text="VS Code"; Action={CheckVSCode}},
     @{Text="Ollama Windows EXE"; Action={EXECheckOllama}},
